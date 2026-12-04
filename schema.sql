@@ -85,6 +85,16 @@ CREATE TABLE reported_patterns (
   FOREIGN KEY (rule_id) REFERENCES admin_rules(rule_id) ON DELETE SET NULL
 );
 
+CREATE TABLE contact_messages (
+  message_id INT AUTO_INCREMENT PRIMARY KEY,
+  full_name VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL,
+  subject VARCHAR(150),
+  message TEXT NOT NULL,
+  is_read TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
 INSERT INTO admin_rules (rule_name, pattern, weight, explanation) VALUES
 ('Asks you to pay first', 'registration fee|security deposit|activation fee|processing fee|pay.{0,20}(upfront|in advance)|advance fee', 35, 'Real clients do not charge freelancers to start work.'),
 ('Unusual payment method', 'gift card|western union|crypto|bitcoin|cheque|check deposit', 30, 'Hard-to-trace payment methods are common in scams.'),
