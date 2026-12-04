@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}GigGuard – Check the deal before you take the job{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/marketing.css') }}">
 <noscript><style>.rv{opacity:1;transform:none}</style></noscript>{% endblock %}
 {% block bodyclass %}home{% endblock %}
 {% block content %}
@@ -67,6 +68,7 @@
    <div class="h-glass rv"><h3>Client check</h3><p>Spots mismatched emails, companies and profile details.</p></div>
    <div class="h-glass rv"><h3>Evidence vault</h3><p>Store contracts, chats and invoices against each deal.</p></div>
   </div>
+   <p class="h-more rv"><a class="h-btn g" href="{{ url_for('features') }}">Explore all features</a></p>
  </div></section>
 
 
@@ -100,6 +102,15 @@
    <details class="h-glass"><summary>Can GigGuard guarantee a job is safe?</summary><p>No. It shows warning signs and what to verify. The final decision is always yours.</p></details>
    <details class="h-glass"><summary>What if a client asks me to pay first?</summary><p>Treat it as a major red flag. Do not send money to get work, and keep every message as proof.</p></details>
   </div>
+ </div></section>
+
+
+ <section class="h-sec"><div class="h-wrap">
+  <h2 class="rv">Learn to spot a bad deal.</h2>
+  <div class="mk-posts">
+  {% for p in posts %}<a class="h-glass mk-post rv" href="{{ url_for('blog_post', slug=p.slug) }}"><span class="mk-badge">{{ p.tag }}</span><h3>{{ p.title }}</h3><p>{{ p.summary }}</p><small>{{ p.minutes }} min read &rarr;</small></a>{% endfor %}
+  </div>
+  <p class="h-more rv"><a class="h-btn g" href="{{ url_for('blog') }}">Read all articles</a> <a class="h-btn g" href="{{ url_for('why') }}">Why GigGuard</a></p>
  </div></section>
 
  <section class="h-cta"><div class="h-wrap">

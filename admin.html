@@ -3,7 +3,7 @@
 {% block content %}
 <main id="admin" class="view on">
  <h2>Admin</h2>
- <div class="subnav"><a class="on" href="{{ url_for('admin') }}">Risk rules</a><a href="{{ url_for('admin_patterns') }}">Reported patterns</a></div>
+ <div class="subnav"><a class="on" href="{{ url_for('admin') }}">Risk rules</a><a href="{{ url_for('admin_patterns') }}">Reported patterns</a><a href="{{ url_for('admin_messages') }}">Messages</a></div>
  <p class="muted">These rules decide the Offer risk score. A rule matches when any of its words or phrases (separated by <b>|</b>) appears in an offer. Changes apply to the next analysis.</p>
 
  <details class="card" style="margin:20px 0">

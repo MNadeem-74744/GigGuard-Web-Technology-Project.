@@ -1,0 +1,7 @@
+{% extends "_marketing.html" %}
+{% block title %}Blog – GigGuard{% endblock %}
+{% block hero_title %}Guides for safer freelancing.{% endblock %}
+{% block hero_sub %}Short, practical articles on scams, contracts, payments and working with clients.{% endblock %}
+{% block body %}<section class="h-sec"><div class="h-wrap"><div class="mk-posts">
+{% for p in posts %}<a class="h-glass mk-post rv" href="{{ url_for('blog_post', slug=p.slug) }}"><span class="mk-badge">{{ p.tag }}</span><h3>{{ p.title }}</h3><p>{{ p.summary }}</p><small>{{ p.minutes }} min read &rarr;</small></a>{% endfor %}
+</div></div></section>{% endblock %}

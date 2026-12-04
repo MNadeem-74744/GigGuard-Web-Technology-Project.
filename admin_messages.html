@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Messages – GigGuard{% endblock %}
+{% block content %}
+<main id="admin" class="view on">
+ <h2>Admin</h2>
+ <div class="subnav"><a href="{{ url_for('admin') }}">Risk rules</a><a href="{{ url_for('admin_patterns') }}">Reported patterns</a><a class="on" href="{{ url_for('admin_messages') }}">Messages</a></div>
+ {% for m in messages %}
+ <div class="card" style="margin-bottom:14px{% if not m.is_read %};border-color:var(--blue){% endif %}">
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>{{ m.subject or '(no subject)' }}</b><span class="badge {{ 'Approved' if m.is_read else 'Pending' }}">{{ 'Read' if m.is_read else 'New' }}</span></div>
+  <p class="muted" style="margin:4px 0 10px">{{ m.full_name }} &middot; <a href="mailto:{{ m.email }}">{{ m.email }}</a> &middot; {{ m.created_at.strftime('%d %b %Y, %H:%M') }}</p>
+  <p style="white-space:pre-wrap">{{ m.message }}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+   {% if not m.is_read %}<form method="post" action="{{ url_for('admin_message_read', message_id=m.message_id) }}"><button class="btn">Mark as read</button></form>{% endif %}
+   <form method="post" action="{{ url_for('admin_message_delete', message_id=m.message_id) }}" onsubmit="return confirm('Delete this message?')"><button class="btn o">Delete</button></form>
+  </div>
+ </div>
+ {% else %}<div class="card"><p class="muted" style="margin:0">No messages yet.</p></div>{% endfor %}
+</main>
+{% endblock %}

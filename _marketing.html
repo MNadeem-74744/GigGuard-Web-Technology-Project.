@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/marketing.css') }}">
+<noscript><style>.rv{opacity:1;transform:none}</style></noscript>{% endblock %}
+{% block bodyclass %}home mk{% endblock %}
+{% block content %}
+<main>
+ <section class="mk-hero"><div class="h-aur a1"></div><div class="h-aur a2"></div>
+  <div class="h-wrap"><h1 class="mk-title">{% block hero_title %}{% endblock %}</h1><p class="h-sub">{% block hero_sub %}{% endblock %}</p>{% block hero_extra %}{% endblock %}</div>
+ </section>
+ {% block body %}{% endblock %}
+ {% block cta %}
+ <section class="h-cta"><div class="h-wrap"><h2 class="rv">Got an offer on your screen right now?</h2>
+  <div class="rv"><a class="h-btn" href="{{ url_for('home') }}#try">Check it in a minute</a></div></div></section>
+ {% endblock %}
+</main>
+<script>(function(){var els=document.querySelectorAll('.rv');if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});
+els.forEach(function(e,i){e.style.transitionDelay=(i%3)*90+'ms';io.observe(e)})})();</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "_marketing.html" %}
+{% block title %}{{ post.title }} – GigGuard{% endblock %}
+{% block hero_title %}{{ post.title }}{% endblock %}
+{% block hero_sub %}{{ post.tag }} &middot; {{ post.minutes }} min read{% endblock %}
+{% block body %}
+<section class="h-sec"><div class="h-wrap"><article class="mk-article">
+{% for kind, val in post.body %}{% if kind == 'h' %}<h2>{{ val }}</h2>{% elif kind == 'p' %}<p>{{ val }}</p>{% elif kind == 'ul' %}<ul>{% for i in val %}<li>{{ i }}</li>{% endfor %}</ul>{% endif %}{% endfor %}
+<p class="mk-back"><a href="{{ url_for('blog') }}">&larr; All articles</a></p></article></div></section>
+<section class="h-sec"><div class="h-wrap"><h2>More to read</h2><div class="mk-posts">
+{% for p in more %}<a class="h-glass mk-post" href="{{ url_for('blog_post', slug=p.slug) }}"><span class="mk-badge">{{ p.tag }}</span><h3>{{ p.title }}</h3><small>{{ p.minutes }} min read &rarr;</small></a>{% endfor %}
+</div></div></section>{% endblock %}

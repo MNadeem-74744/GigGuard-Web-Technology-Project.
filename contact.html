@@ -1,0 +1,18 @@
+{% extends "_marketing.html" %}
+{% block title %}Contact – GigGuard{% endblock %}
+{% block hero_title %}Talk to us.{% endblock %}
+{% block hero_sub %}Questions, feedback or a problem with the site? Send a message.{% endblock %}
+{% block body %}<section class="h-sec"><div class="h-wrap"><div class="mk-contact">
+ <form class="h-glass mk-form rv" method="post" action="{{ url_for('contact') }}">
+  <label for="cn">Your name</label><input id="cn" name="name" required minlength="2" maxlength="100" value="{{ session.get('full_name','') }}">
+  <label for="ce">Email</label><input id="ce" name="email" type="email" required maxlength="150">
+  <label for="cs">Subject (optional)</label><input id="cs" name="subject" maxlength="150">
+  <label for="cm">Message</label><textarea id="cm" name="message" required minlength="10" maxlength="2000"></textarea>
+  <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
+  <button class="h-btn" style="border:0;cursor:pointer;margin-top:18px">Send message</button>
+ </form>
+ <div class="h-glass rv mk-note"><h3>What happens next</h3><p>We read every message. GigGuard is a student project, so replies can take a few days.</p>
+  <h3 style="margin-top:20px">Found a scam pattern?</h3><p>Use <a href="{{ url_for('patterns') }}">Report a pattern</a>. It goes straight to the admin who updates the rules.</p>
+  <h3 style="margin-top:20px">Quick answers</h3><p>Check the <a href="{{ url_for('faq') }}">FAQ</a> first.</p></div>
+</div></div></section>{% endblock %}
+{% block cta %}{% endblock %}
