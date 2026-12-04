@@ -87,3 +87,20 @@ summary{padding:4px 0}
  table.rt td{display:flex;justify-content:space-between;gap:16px;border:0;padding:5px 4px;text-align:right;word-break:break-word}
  table.rt td[data-label]::before{content:attr(data-label);color:var(--muted);font-weight:600;text-align:left;flex:none}
 }
+
+/* ---- site footer ---- */
+.site-footer{padding:52px 5vw 28px}
+.ft-grid{display:grid;grid-template-columns:1.7fr repeat(4,1fr);gap:28px;max-width:1180px;margin:auto}
+.ft-grid h4{margin:0 0 10px;font:700 .95rem 'Bricolage Grotesque',sans-serif;color:var(--ink)}
+.ft-grid a{display:block;padding:4px 0;color:inherit;text-decoration:none}.ft-grid a:hover{text-decoration:underline}
+.ft-logo{font:800 1.3rem 'Bricolage Grotesque',sans-serif;color:var(--ink)}.ft-brand p{margin:8px 0 0;max-width:22em}
+.ft-note{max-width:1180px;margin:30px auto 0;padding-top:18px;border-top:1px solid var(--line);font-size:.9rem}
+@media(max-width:860px){.ft-grid{grid-template-columns:1fr 1fr}.ft-brand{grid-column:1/-1}}
+/* ---- menu dropdown ---- */
+.dd{position:relative}
+.ddbtn{background:none;border:0;cursor:pointer;font:600 .95rem 'Source Sans 3',sans-serif;color:inherit;padding:8px 12px;border-radius:8px}
+.ddbtn:hover,.dd.open .ddbtn{background:var(--paper)}
+.ddmenu{display:none;position:absolute;right:0;top:100%;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.2);z-index:30}
+.dd.open .ddmenu{display:block}
+.ddmenu a{display:block;padding:10px 12px;border-radius:8px;text-decoration:none;font-weight:600}.ddmenu a:hover{background:var(--paper)}
+@media(max-width:820px){.ddbtn{display:none}.ddmenu{display:block;position:static;box-shadow:none;border:0;background:transparent;padding:0}.ddmenu a{padding:12px 14px}}

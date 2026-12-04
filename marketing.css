@@ -1,0 +1,47 @@
+/* GigGuard marketing pages (features, how it works, why, about, blog, faq, contact, legal) */
+body.mk .mk-hero{position:relative;overflow:hidden;padding:150px 0 56px}
+.mk-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(transparent,#060B16);pointer-events:none}
+.mk-hero .h-wrap{position:relative;z-index:1}
+.mk-title{font-size:clamp(2.2rem,5vw,4rem);font-weight:800;letter-spacing:-.03em;line-height:1.03;margin:0 0 .4em;max-width:16em}
+.mk-row{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center;padding:36px 0}
+.mk-row:nth-child(even) .mk-copy{order:2}
+.mk-copy h2{font-size:clamp(1.6rem,3vw,2.3rem);letter-spacing:-.02em;margin-bottom:.4em}
+.mk-copy p,.mk-copy li{color:#B9C6DD}.mk-copy ul{padding-left:20px;margin:0 0 1.2em}.mk-copy li{margin:6px 0}
+.mk-vis{padding:30px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.mk-vis small{color:var(--hm);margin-bottom:10px}.mk-vis p{margin:3px 0;color:#B9C6DD}
+.mk-vis b{font:800 1.9rem 'Bricolage Grotesque',sans-serif;color:#fff;display:block;margin-bottom:6px}
+.mk-vis b.bad{color:var(--hr)}.mk-vis b.warn{color:var(--hw)}.mk-vis b.ok{color:var(--hg)}
+.mk-steps{display:grid;gap:18px;max-width:820px}
+.mk-step{display:flex;gap:22px;align-items:flex-start;padding:26px}
+.mk-step{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px}
+.mk-step>span{flex:none;width:46px;height:46px;border-radius:50%;background:var(--hb);color:#060B16;display:grid;place-items:center;font:800 1.3rem 'Bricolage Grotesque',sans-serif}
+.mk-step h3{margin:0 0 .3em;color:#fff}.mk-step p{margin:0;color:#B9C6DD}
+.mk-note{padding:28px;max-width:820px}.mk-note p{margin:0}.mk-note h3{color:#fff;margin-bottom:.3em}
+.mk-note a,.mk-article a{color:#9DB8FF}
+.mk-scroll{overflow-x:auto;margin-top:26px}
+.mk-table{min-width:680px;border-collapse:collapse;background:rgba(255,255,255,.04);border-radius:14px;overflow:hidden}
+.mk-table th,.mk-table td{padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.1);text-align:left;color:#B9C6DD;vertical-align:top}
+.mk-table th{color:#fff;font-weight:600}.mk-table td:first-child{color:#fff}
+.mk-table .us{background:rgba(91,134,255,.14);color:#fff}
+.mk-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.mk-chips span{padding:8px 16px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);font-weight:600}
+.mk-posts{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));margin-top:30px}
+.mk-post{display:block;padding:26px;text-decoration:none;color:inherit;transition:transform .25s,border-color .25s}
+.mk-post:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.35)}
+.mk-post h3{color:#fff;font-size:1.2rem;margin:12px 0 8px}.mk-post p{color:#B9C6DD;margin:0 0 14px}.mk-post small{color:#9DB8FF;font-weight:600}
+.mk-badge{display:inline-block;padding:3px 12px;border-radius:99px;background:rgba(91,134,255,.2);color:#BBD0FF;font-size:.82rem;font-weight:600}
+.mk-article{max-width:740px}.mk-article h2{font-size:1.6rem;margin:1.8em 0 .5em;color:#fff}
+.mk-article p,.mk-article li{color:#C6D2E6;font-size:1.1rem}.mk-article li{margin:10px 0}.mk-article ul{padding-left:22px}
+.mk-back{margin-top:36px}
+.mk-legal h2{font-size:1.25rem}
+.mk-contact{display:grid;grid-template-columns:1.3fr .7fr;gap:28px;align-items:start}
+.mk-form{padding:30px}.mk-form label{display:block;color:#fff;font-weight:600;margin:16px 0 6px}.mk-form label:first-child{margin-top:0}
+.mk-form input,.mk-form textarea{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.mk-form textarea{min-height:150px}
+.hp{position:absolute;left:-9999px;height:0;overflow:hidden}
+@media(max-width:860px){
+ body.mk .mk-hero{padding:105px 0 40px}
+ .mk-row,.mk-contact{grid-template-columns:1fr;gap:22px}.mk-row:nth-child(even) .mk-copy{order:0}
+ .mk-step{padding:20px;gap:16px}
+ .h-sec{padding:56px 0}
+}
