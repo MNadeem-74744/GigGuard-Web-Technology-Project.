@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Report a pattern – GigGuard{% endblock %}
+{% block content %}
+<main id="patterns" class="view on">
+ <h2>Report a suspicious pattern</h2>
+ <p class="muted">Saw a job offer that looked like a scam? Tell us what happened. The admin reviews every report and may turn it into a new risk rule that protects other freelancers.</p>
+ <form class="card" method="post" action="{{ url_for('patterns') }}">
+  <label for="t">Short title</label><input id="t" name="title" required minlength="5" maxlength="150" placeholder="Client asked for a software activation fee">
+  <label for="d">What happened?</label><textarea id="d" name="description" required minlength="10" maxlength="2000"></textarea>
+  <label for="x">Exact words used by the client (optional)</label><input id="x" name="example_text" maxlength="500" placeholder="Pay $30 to activate your account">
+  <button class="btn" style="margin-top:18px">Send report</button>
+ </form>
+
+ <h3 style="margin-top:36px">My reports</h3>
+ {% for r in reports %}
+ <div class="card" style="margin-bottom:12px">
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>{{ r.title }}</b><span class="badge {{ r.status }}">{{ r.status }}</span></div>
+  <p class="muted" style="margin:6px 0 0">{{ r.created_at.strftime('%d %b %Y') }} · {{ r.description }}</p>
+  {% if r.admin_note %}<p style="margin:8px 0 0"><b>Admin note:</b> {{ r.admin_note }}</p>{% endif %}
+ </div>
+ {% else %}
+ <div class="card"><p class="muted" style="margin:0">You have not sent any reports yet.</p></div>
+ {% endfor %}
+</main>
+{% endblock %}

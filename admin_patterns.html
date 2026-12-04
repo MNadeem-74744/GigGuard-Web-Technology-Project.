@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Reported patterns – GigGuard{% endblock %}
+{% block content %}
+<main id="admin" class="view on">
+ <h2>Admin</h2>
+ <div class="subnav"><a href="{{ url_for('admin') }}">Risk rules</a><a class="on" href="{{ url_for('admin_patterns') }}">Reported patterns</a></div>
+ <p class="muted">Reports sent by users. Approve a report and fill in a pattern to turn it into a risk rule, approve it without a pattern to just record it, or reject it.</p>
+
+ {% for r in reports %}
+ <div class="card" style="margin-bottom:16px">
+  <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><b>{{ r.title }}</b><span class="badge {{ r.status }}">{{ r.status }}</span></div>
+  <p class="muted" style="margin:4px 0 10px">Reported by {{ r.full_name }} on {{ r.created_at.strftime('%d %b %Y') }}</p>
+  <p>{{ r.description }}</p>
+  {% if r.example_text %}<p><b>Client's words:</b> “{{ r.example_text }}”</p>{% endif %}
+
+  {% if r.status == 'Pending' %}
+  <form method="post" action="{{ url_for('admin_review_pattern', report_id=r.report_id) }}" class="rule-grid">
+   <div><label for="rn{{ r.report_id }}">Rule name</label><input id="rn{{ r.report_id }}" name="rule_name" value="{{ r.title }}" maxlength="100"></div>
+   <div><label for="rp{{ r.report_id }}">Pattern (leave empty for no rule)</label><input id="rp{{ r.report_id }}" name="pattern" maxlength="500" placeholder="activation fee|activate your account"></div>
+   <div><label for="rw{{ r.report_id }}">Weight</label><input id="rw{{ r.report_id }}" name="weight" type="number" min="1" max="100" value="15"></div>
+   <div class="wide"><label for="re{{ r.report_id }}">Explanation shown to users</label><input id="re{{ r.report_id }}" name="explanation" maxlength="255"></div>
+   <div class="wide"><label for="rm{{ r.report_id }}">Note for the user (optional)</label><input id="rm{{ r.report_id }}" name="admin_note" maxlength="255"></div>
+   <div class="wide rule-actions"><button class="btn" name="action" value="approve">Approve</button><button class="btn o" name="action" value="reject">Reject</button></div>
+  </form>
+  {% else %}
+  {% if r.admin_note %}<p><b>Note:</b> {{ r.admin_note }}</p>{% endif %}
+  {% if r.rule_id %}<p class="muted">Turned into risk rule #{{ r.rule_id }}.</p>{% endif %}
+  {% endif %}
+ </div>
+ {% else %}
+ <div class="card"><p class="muted" style="margin:0">No reports yet.</p></div>
+ {% endfor %}
+</main>
+{% endblock %}
