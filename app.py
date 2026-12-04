@@ -5,12 +5,13 @@ import uuid
 from functools import wraps
 
 import pymysql
-from flask import (Flask, flash, jsonify, redirect, render_template, request, send_from_directory,
+from flask import (Flask, abort, flash, jsonify, redirect, render_template, request, send_from_directory,
                    session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 import config
+from blog_posts import POSTS, get_post
 from engine import TOOL_RUNNERS, analyze_offer, risk_level
 
 app = Flask(__name__)
@@ -66,7 +67,7 @@ def start_session(user):
 
 @app.route("/")
 def home():
-    return render_template("home.html")
+    return render_template("home.html", posts=POSTS[:3])
 
 
 @app.route("/register", methods=["POST"])
@@ -193,18 +194,23 @@ def analyze_offer_api():
 
 # Free quick check for visitors without an account (nothing is saved)
 QUICK_LIMIT, QUICK_WINDOW = 20, 3600          # 20 checks per hour per visitor
-quick_hits = {}
+quick_hits, contact_hits = {}, {}
+
+
+def rate_limited(store, limit, window):
+    """True if this visitor already used up `limit` actions in the last `window` seconds."""
+    visitor = request.headers.get("CF-Connecting-IP") or request.remote_addr
+    now = time.time()
+    hits = [t for t in store.get(visitor, []) if now - t < window]
+    limited = len(hits) >= limit
+    if not limited:
+        hits.append(now)
+    store[visitor] = hits
+    return limited
 
 
 def too_many_quick_checks():
-    visitor = request.headers.get("CF-Connecting-IP") or request.remote_addr
-    now = time.time()
-    hits = [t for t in quick_hits.get(visitor, []) if now - t < QUICK_WINDOW]
-    limited = len(hits) >= QUICK_LIMIT
-    if not limited:
-        hits.append(now)
-    quick_hits[visitor] = hits
-    return limited
+    return rate_limited(quick_hits, QUICK_LIMIT, QUICK_WINDOW)
 
 
 @app.route("/api/quick-check", methods=["POST"])
@@ -534,6 +540,85 @@ def file_too_large(_):
     return redirect(url_for("vault"))
 
 
+# ---------------- Public pages ----------------
+@app.route("/features")
+def features():
+    return render_template("features.html")
+
+
+@app.route("/how-it-works")
+def how_it_works():
+    return render_template("how_it_works.html")
+
+
+@app.route("/why-gigguard")
+def why():
+    return render_template("why.html")
+
+
+@app.route("/about")
+def about():
+    return render_template("about.html")
+
+
+@app.route("/blog")
+def blog():
+    return render_template("blog.html", posts=POSTS)
+
+
+@app.route("/blog/<slug>")
+def blog_post(slug):
+    post = get_post(slug)
+    if post is None:
+        abort(404)
+    more = [p for p in POSTS if p["slug"] != slug][:3]
+    return render_template("blog_post.html", post=post, more=more)
+
+
+@app.route("/faq")
+def faq():
+    return render_template("faq.html")
+
+
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+
+@app.route("/terms")
+def terms():
+    return render_template("terms.html")
+
+
+@app.route("/contact", methods=["GET", "POST"])
+def contact():
+    if request.method == "POST":
+        if request.form.get("website"):          # hidden field: only bots fill it in
+            flash("Thank you! Your message was sent.", "success")
+            return redirect(url_for("contact"))
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip()
+        subject = request.form.get("subject", "").strip()
+        message = request.form.get("message", "").strip()
+        if len(name) < 2 or "@" not in email or len(message) < 10:
+            flash("Please enter your name, a valid email and a message of 10+ characters.", "error")
+        elif len(name) > 100 or len(email) > 150 or len(subject) > 150 or len(message) > 2000:
+            flash("One of the fields is too long.", "error")
+        elif rate_limited(contact_hits, 5, 3600):
+            flash("You have sent several messages already. Please try again later.", "error")
+        else:
+            admin_write("INSERT INTO contact_messages (full_name, email, subject, message) "
+                        "VALUES (%s, %s, %s, %s)", (name, email, subject or None, message),
+                        "Thank you! Your message was sent.")
+        return redirect(url_for("contact"))
+    return render_template("contact.html")
+
+
+@app.errorhandler(404)
+def not_found(_):
+    return render_template("404.html"), 404
+
+
 # ---------------- Admin: risk rule management ----------------
 def read_rule_form(form):
     """Validate the rule form. Returns ((name, pattern, weight, explanation), None) or (None, error)."""
@@ -711,6 +796,39 @@ def admin_update_rule(rule_id):
 def admin_delete_rule(rule_id):
     admin_write("DELETE FROM admin_rules WHERE rule_id=%s", (rule_id,), "Rule deleted.")
     return redirect(url_for("admin"))
+
+
+@app.route("/admin/messages")
+@login_required
+@admin_required
+def admin_messages():
+    messages = []
+    try:
+        db = get_db()
+        with db.cursor() as cur:
+            cur.execute("SELECT message_id, full_name, email, subject, message, is_read, created_at "
+                        "FROM contact_messages ORDER BY is_read, created_at DESC LIMIT 100")
+            messages = cur.fetchall()
+        db.close()
+    except pymysql.MySQLError as err:
+        flash(f"Database error: {err}", "error")
+    return render_template("admin_messages.html", messages=messages)
+
+
+@app.route("/admin/messages/<int:message_id>/read", methods=["POST"])
+@login_required
+@admin_required
+def admin_message_read(message_id):
+    admin_write("UPDATE contact_messages SET is_read = 1 WHERE message_id = %s", (message_id,), "Marked as read.")
+    return redirect(url_for("admin_messages"))
+
+
+@app.route("/admin/messages/<int:message_id>/delete", methods=["POST"])
+@login_required
+@admin_required
+def admin_message_delete(message_id):
+    admin_write("DELETE FROM contact_messages WHERE message_id = %s", (message_id,), "Message deleted.")
+    return redirect(url_for("admin_messages"))
 
 
 if __name__ == "__main__":

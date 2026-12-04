@@ -6,6 +6,10 @@ GigGuard helps freelancers check a job offer before they accept it. It scores th
 
 University project (BSCS, Web Technologies). Built with Flask and MySQL.
 
+## Pages
+
+Home, Features, How it works, Why GigGuard, About, Blog (6 articles), FAQ, Contact (messages go to the admin), Privacy, Terms, plus the signed-in tools: Analyze a deal, My reports, Evidence vault, Report a pattern and the Admin area (risk rules, reported patterns, messages).
+
 ## Features
 
 - Free quick check on the home page (no account needed, nothing is saved)
@@ -49,11 +53,25 @@ UPDATE users SET role = 'admin' WHERE email = 'your-email@example.com';
 
 ```
 GigGuard/
-├── app.py              Flask routes (login, analysis, dashboard, admin, vault)
-├── engine.py           Risk engine that scores an offer using the rules in MySQL
-├── config.example.py   Example database settings
+├── app.py                Flask routes: public pages, login, analysis tools, reports, vault, admin
+├── engine.py             Risk engine: rules from MySQL, plus contract, scope creep,
+│                         payment exposure and client checks
+├── blog_posts.py         Blog articles
+├── config.example.py     Example database settings (copy to config.py)
 ├── requirements.txt
-├── database/schema.sql MySQL tables and starter rules
-├── templates/          HTML pages
-└── static/             CSS and JavaScript
+├── .gitignore
+├── database/
+│   ├── schema.sql        MySQL tables and starter risk rules
+│   └── add_contact_messages.sql   Extra table for the contact form (already inside schema.sql)
+├── templates/            HTML pages (public pages extend _marketing.html, the app pages extend base.html)
+└── static/
+    ├── css/              style.css (app), home.css (landing), marketing.css (public pages)
+    └── js/app.js         Results panel, checklist ticks, quick check, menus
 ```
+
+## Security notes
+
+- Passwords are hashed with Werkzeug and never stored in plain text.
+- Users can only open their own reports, checklists and evidence files.
+- Uploads are limited to PDF, PNG, JPG, DOCX and TXT (10 MB) and saved under random names.
+- `config.py` (database password) and the `uploads/` folder are listed in `.gitignore` and are not uploaded to GitHub.

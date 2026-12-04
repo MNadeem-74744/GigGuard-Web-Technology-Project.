@@ -1,0 +1,12 @@
+# secrets and user data
+config.py
+uploads/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# editor
+.vscode/
