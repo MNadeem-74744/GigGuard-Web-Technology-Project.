@@ -1,6 +1,6 @@
-{% extends "base.html" %}
+{% extends "_app.html" %}
 {% block title %}Reported patterns – GigGuard{% endblock %}
-{% block content %}
+{% block page %}
 <main id="admin" class="view on">
  <h2>Admin</h2>
  <div class="subnav"><a href="{{ url_for('admin') }}">Risk rules</a><a class="on" href="{{ url_for('admin_patterns') }}">Reported patterns</a><a href="{{ url_for('admin_messages') }}">Messages</a></div>

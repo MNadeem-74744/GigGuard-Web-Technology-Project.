@@ -14,7 +14,7 @@
     <p class="h-sub">Paste an offer and its payment terms. GigGuard shows what looks risky, why it matters, and what to confirm before you start work.</p>
     <div class="h-btns">
      <a class="h-btn" href="#try">Try a free check</a>
-     {% if not session.get('user_id') %}<a class="h-btn g" href="{{ url_for('login') }}">Create free account</a>{% else %}<a class="h-btn g" href="{{ url_for('analyze') }}">Open the full tools</a>{% endif %}
+     {% if not session.get('user_id') %}<a class="h-btn g" href="{{ url_for('login') }}#register">Create free account</a>{% else %}<a class="h-btn g" href="{{ url_for('analyze') }}">Open the full tools</a>{% endif %}
     </div>
     <p class="h-note">Guidance for freelancers. It cannot guarantee that a job is safe.</p>
    </div>

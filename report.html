@@ -1,6 +1,6 @@
-{% extends "base.html" %}
+{% extends "_app.html" %}
 {% block title %}{{ r.title }} – GigGuard{% endblock %}
-{% block content %}
+{% block page %}
 {% set cls = {'High':'bad','Medium':'warn','Low':'ok'}[r.risk_level] %}
 <main id="report" class="view on">
  <p><a href="{{ url_for('dashboard') }}">&larr; Back to my reports</a></p>
@@ -13,6 +13,14 @@
   <div class="card"><b class="{{ cls }}" style="font-size:1.5rem">{{ r.risk_level }} risk</b>Result</div>
  </div>
 
+{% if intel %}
+ <div class="card" style="margin-bottom:18px"><h3>Offer intelligence</h3>
+  <p style="margin:0 0 8px">{{ intel.summary }}</p>
+  {% for p in intel.patterns %}<span class="chip">{{ p.name }}</span>{% endfor %}
+  {% if intel.patterns %}<ul class="muted" style="margin:12px 0 0;padding-left:20px">{% for p in intel.patterns %}<li><b>{{ p.name }}:</b> {{ p.why }}</li>{% endfor %}</ul>{% endif %}
+  {% if intel.details %}<h3 style="margin-top:18px">What we found in the text</h3>{% for d in intel.details %}<div class="flag wide"><i class="muted">{{ d[0] }}</i><div>{{ d[1] }}</div></div>{% endfor %}{% endif %}
+ </div>
+{% endif %}
  <div class="work">
   <div class="card">
    <h3>Warning signs</h3>

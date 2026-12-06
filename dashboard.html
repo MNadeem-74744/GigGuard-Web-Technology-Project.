@@ -1,24 +1,58 @@
-{% extends "base.html" %}
-{% block title %}My reports – GigGuard{% endblock %}
-{% block content %}
+{% extends "_app.html" %}
+{% block title %}Dashboard – GigGuard{% endblock %}
+{% block page %}
 <main id="dashboard" class="view on">
- <h2>My reports</h2>
- <div class="stats">
-  <div class="card"><b>{{ stats.total }}</b>Analyses saved</div>
-  <div class="card"><b class="warn">{{ stats.avg }}</b>Average offer risk</div>
-  <div class="card"><b class="bad">{{ stats.high }}</b>High-risk offers</div>
-  <div class="card"><b>{{ stats.evidence }}</b>Evidence files</div>
+ <div class="page-head"><div><h1>Dashboard</h1><p class="muted">Your deals at a glance. Stay informed before you say yes.</p></div></div>
+
+ {% if not reports %}
+ <div class="dcard empty-banner"><div><h3>No analyses yet</h3><p class="muted" style="margin:0">Check your first job offer and your dashboard will fill up with scores, charts and reports.</p></div><a class="btn" href="{{ url_for('analyze') }}">Analyze a deal</a></div>
+ {% endif %}
+
+ <div class="dgrid">
+  <section class="dcard span8"><div class="dhead"><h3>Risk history</h3><div class="legend" style="margin:0"><span><i class="b"></i>Offer risk</span><span><i class="g"></i>Deal readiness</span></div></div>
+   <div class="chart-box">{% if reports %}<canvas id="c-risk"></canvas>{% else %}<p class="muted center">No data yet</p>{% endif %}</div></section>
+
+  <section class="dcard span4"><div class="dhead"><h3>Deal snapshot</h3></div>
+   <div class="tile"><span class="ti blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.7 3.2 8 7.5 9.5 4.3-1.5 7.5-4.8 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></svg></span><div><b>{{ stats.total }}</b><small>Analyses saved</small></div></div>
+   <div class="tile"><span class="ti amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17a8 8 0 1 1 16 0"/><path d="m12 17 4-5"/></svg></span><div><b>{{ stats.avg }}</b><small>Average offer risk</small></div></div>
+   <div class="tile"><span class="ti red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 3 19.5h18z"/><path d="M12 10v4.5M12 17.2h.01"/></svg></span><div><b>{{ stats.high }}</b><small>High-risk offers</small></div></div></section>
+
+  <section class="dcard span4"><div class="dhead"><h3>Risk levels</h3></div>
+   <div class="gauge-box">{% if reports %}<canvas id="c-levels"></canvas><div class="gauge-label"><b>{{ low_pct }}%</b><small>low risk</small></div>{% else %}<p class="muted center">No data yet</p>{% endif %}</div>
+   <div class="legend"><span><i class="g"></i>Low {{ chart.levels[0] }}</span><span><i class="a"></i>Medium {{ chart.levels[1] }}</span><span><i class="r"></i>High {{ chart.levels[2] }}</span></div></section>
+
+  <section class="dcard span4"><div class="dhead"><h3>Checklist progress</h3></div>
+   <div class="big-num">{{ checklist.pct }}<span>%</span></div>
+   <p class="muted" style="margin:0 0 10px">{{ checklist.done }} of {{ checklist.total }} safe-deal items done</p>
+   <div class="prog"><i style="width:{{ checklist.pct }}%"></i></div>
+   {% if latest %}<a class="btn o" style="margin-top:16px" href="{{ url_for('report_detail', assessment_id=latest.assessment_id) }}">Open latest report</a>{% endif %}</section>
+
+  <section class="dcard dark span4"><div class="dhead"><h3>Latest report</h3></div>
+   {% if latest %}
+   {% set lv = {'High':'bad','Medium':'warn','Low':'ok'}[latest.risk_level] %}
+   <p class="dark-title">{{ latest.title }}</p>
+   <div class="mini-meter"><svg viewBox="0 0 200 110" aria-hidden="true"><path d="M20 100a80 80 0 0 1 160 0" pathLength="100" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="14" stroke-linecap="round"/><path d="M20 100a80 80 0 0 1 160 0" pathLength="100" fill="none" class="mm {{ lv }}" stroke-width="14" stroke-linecap="round" stroke-dasharray="100" stroke-dashoffset="{{ 100 - latest.risk_score }}"/></svg><b>{{ latest.risk_score }}</b><small class="{{ lv }}">{{ latest.risk_level }} risk</small></div>
+   {% for f in latest_flags %}<p class="dflag"><i class="{{ 'bad' if f.rule_id else 'warn' }}"></i>{{ f.label }}</p>{% endfor %}
+   {% else %}<p class="muted center">Your newest analysis will show here.</p>{% endif %}</section>
+
+  <section class="dcard span8"><div class="dhead"><h3>Recent reports</h3><a href="#all-reports">View all</a></div>
+   {% for r in reports[:5] %}
+   <a class="row-item" href="{{ url_for('report_detail', assessment_id=r.assessment_id) }}"><span class="dotl {{ {'High':'bad','Medium':'warn','Low':'ok'}[r.risk_level] }}"></span><div><b>{{ r.title }}</b><small>{{ r.created_at.strftime('%d %b %Y') }} &middot; checklist {{ r.done_items }}/{{ r.total_items }}</small></div><span class="score {{ {'High':'bad','Medium':'warn','Low':'ok'}[r.risk_level] }}">{{ r.risk_score }}</span></a>
+   {% else %}<p class="muted center">No reports yet</p>{% endfor %}</section>
+
+  <section class="dcard span4"><div class="dhead"><h3>Evidence vault</h3></div>
+   <div class="big-num">{{ stats.evidence }}<span> files</span></div>
+   {% for f in recent_files %}<p class="file-line">{{ f.file_name }}<small>{{ f.file_type }}</small></p>{% endfor %}
+   <a class="btn o" style="margin-top:14px" href="{{ url_for('vault') }}">Open vault</a></section>
  </div>
+
  {% if reports %}
- <div class="charts"><div class="card"><h3>Offer risk over time</h3><canvas id="c1x" height="150"></canvas></div><div class="card"><h3>Risk levels</h3><canvas id="c2x"></canvas></div></div>
- <div class="card" style="overflow-x:auto"><h3>Saved reports</h3>
+ <section class="dcard" id="all-reports" style="margin-top:18px"><div class="dhead"><h3>All reports</h3></div><div style="overflow-x:auto">
   <table class="rt"><tr><th>Offer</th><th>Date</th><th>Offer risk</th><th>Deal readiness</th><th>Result</th><th>Checklist</th></tr>
   {% for r in reports %}
   <tr><td data-label="Offer"><a href="{{ url_for('report_detail', assessment_id=r.assessment_id) }}">{{ r.title }}</a></td><td data-label="Date">{{ r.created_at.strftime('%d %b %Y') }}</td><td data-label="Offer risk">{{ r.risk_score }}</td><td data-label="Deal readiness">{{ r.readiness_score }}</td>
    <td data-label="Result" class="{{ {'High':'bad','Medium':'warn','Low':'ok'}[r.risk_level] }}">{{ r.risk_level }} risk</td><td data-label="Checklist">{{ r.done_items }}/{{ r.total_items }}</td></tr>
-  {% endfor %}</table></div>
- {% else %}
- <div class="card"><h3>No reports yet</h3><p class="muted">Analyze your first job offer and it will be saved here.</p><a class="btn" href="{{ url_for('analyze') }}">Analyze a deal</a></div>
+  {% endfor %}</table></div></section>
  {% endif %}
 </main>
 <script>window.DASH = {{ chart|tojson }};</script>

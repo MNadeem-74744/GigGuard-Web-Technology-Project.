@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">{% endblock %}
+{% block bodyclass %}app{% endblock %}
+{% block topnav %}{% endblock %}
+{% block sitefooter %}{% endblock %}
+{% block flashes %}{% endblock %}
+{% block content %}
+{% set ic = {
+ 'dash':'<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>',
+ 'analyze':'<path d="M12 3 4.5 6v5.5c0 4.7 3.2 8 7.5 9.5 4.3-1.5 7.5-4.8 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+ 'vault':'<path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+ 'flag':'<path d="M5.5 21V4"/><path d="M5.5 5h11l-2 3.5 2 3.5h-11"/>',
+ 'help':'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/>',
+ 'mail':'<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
+ 'sliders':'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ 'inbox':'<path d="M4 13.5 6.5 5.5h11l2.5 8v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 13.5h4.5l1 2h5l1-2H20"/>',
+ 'home':'<path d="m3.5 11 8.5-7 8.5 7"/><path d="M6 9.5V19a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9.5"/>',
+ 'out':'<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h10"/>',
+ 'bolt':'<path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/>',
+ 'menu':'<path d="M4 7h16M4 12h16M4 17h16"/>',
+ 'plus':'<path d="M12 5v14M5 12h14"/>' } %}
+{% macro ico(n) %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ic[n]|safe }}</svg>{% endmacro %}
+{% set ep = request.endpoint %}
+<div class="app-shell">
+ <aside class="sb" id="sb" aria-label="Sidebar">
+  <a class="sb-brand" href="{{ url_for('dashboard') }}"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 8 5 13 12 15 7-2 12-7 12-15V7z" fill="#2457E6"/><path d="m10 16 4 4 8-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>GigGuard</a>
+  <div class="sb-user"><span class="av">{{ session['full_name'][:1]|upper }}</span><div><b>{{ session['full_name'] }}</b><small>{{ 'Admin' if session.get('role') == 'admin' else 'Freelancer' }}</small></div></div>
+  <h6>General</h6>
+  <a class="item{% if ep in ('dashboard','report_detail') %} on{% endif %}" href="{{ url_for('dashboard') }}">{{ ico('dash') }}Dashboard</a>
+  <a class="item{% if ep=='analyze' %} on{% endif %}" href="{{ url_for('analyze') }}">{{ ico('analyze') }}Analyze a deal</a>
+  <a class="item{% if ep=='vault' %} on{% endif %}" href="{{ url_for('vault') }}">{{ ico('vault') }}Evidence vault</a>
+  <a class="item{% if ep=='patterns' %} on{% endif %}" href="{{ url_for('patterns') }}">{{ ico('flag') }}Report a pattern</a>
+  {% if session.get('role') == 'admin' %}<h6>Admin</h6>
+  <a class="item{% if ep=='admin' %} on{% endif %}" href="{{ url_for('admin') }}">{{ ico('sliders') }}Risk rules</a>
+  <a class="item{% if ep=='admin_patterns' %} on{% endif %}" href="{{ url_for('admin_patterns') }}">{{ ico('inbox') }}Reported patterns</a>
+  <a class="item{% if ep=='admin_messages' %} on{% endif %}" href="{{ url_for('admin_messages') }}">{{ ico('mail') }}Messages</a>{% endif %}
+  <h6>Support</h6>
+  <a class="item" href="{{ url_for('faq') }}">{{ ico('help') }}Help center</a>
+  <a class="item" href="{{ url_for('contact') }}">{{ ico('mail') }}Contact us</a>
+  <a class="item" href="{{ url_for('home') }}">{{ ico('home') }}Back to website</a>
+  <a class="item out" href="{{ url_for('logout') }}">{{ ico('out') }}Log out</a>
+ </aside>
+ <div class="sb-backdrop" id="sb-backdrop"></div>
+ <div class="app-main">
+  <header class="topbar">
+   <button type="button" class="icon-btn menu-btn" id="sb-open" aria-label="Open menu">{{ ico('menu') }}</button>
+   <span class="hello">Hi, {{ session['full_name'].split(' ')[0] }}</span>
+   <span class="grow"></span>
+   <button type="button" class="tb-btn" id="fab-top">{{ ico('bolt') }}<span>Quick check</span></button>
+   <a class="tb-btn primary" href="{{ url_for('analyze') }}">{{ ico('plus') }}<span>New analysis</span></a>
+   <span class="av sm" aria-hidden="true">{{ session['full_name'][:1]|upper }}</span>
+  </header>
+  <div class="app-body">
+   {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, m in msgs %}<div class="flash {{ cat }}" role="alert" style="margin:0 0 16px">{{ m }}</div>{% endfor %}{% endwith %}
+   {% block page %}{% endblock %}
+  </div>
+ </div>
+</div>
+<button type="button" class="fab" id="fab" aria-label="Quick check">{{ ico('bolt') }}</button>
+<aside class="qpanel" id="qpanel" aria-label="Quick check">
+ <div class="qp-head"><b>Quick check</b><button type="button" class="icon-btn" id="qp-close" aria-label="Close">&times;</button></div>
+ <p class="muted">Paste an offer for an instant check. Nothing is saved. For a full report with a checklist, use Analyze a deal.</p>
+ <textarea id="qp-text" maxlength="5000" placeholder="Paste a job offer or client message"></textarea>
+ <button type="button" class="btn" id="qp-run" style="margin-top:12px;width:100%">Check this offer</button>
+ <div id="qp-out" class="meter"></div>
+</aside>
+{% endblock %}

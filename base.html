@@ -11,7 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
-<nav aria-label="Main">
+{% block topnav %}<nav aria-label="Main">
  <a class="logo" href="{{ url_for('home') }}"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 8 5 13 12 15 7-2 12-7 12-15V7z" fill="#2457E6"/><path d="m10 16 4 4 8-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>GigGuard</a>
  <button type="button" class="navtoggle" aria-expanded="false" aria-controls="menu">Menu</button>
  <div class="navlinks" id="menu">
@@ -29,12 +29,12 @@
   <span class="muted" style="margin:0 8px">Hi, {{ session['full_name'] }}</span><a class="btn o" href="{{ url_for('logout') }}">Log out</a>
   {% else %}<a class="btn" href="{{ url_for('login') }}">Sign in</a>{% endif %}
  </div>
-</nav>
-{% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}" role="alert">{{ m }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+</nav>{% endblock %}
+{% block flashes %}{% with msgs = get_flashed_messages(with_categories=true) %}{% if msgs %}<div class="flashes">{% for cat, m in msgs %}<div class="flash {{ cat }}" role="alert">{{ m }}</div>{% endfor %}</div>{% endif %}{% endwith %}{% endblock %}
 
 {% block content %}{% endblock %}
 
-<footer class="site-footer">
+{% block sitefooter %}<footer class="site-footer">
  <div class="ft-grid">
   <div class="ft-brand"><b class="ft-logo">GigGuard</b><p>Check the deal before you take the job. A freelance deal risk and protection platform.</p></div>
   <div><h4>Product</h4><a href="{{ url_for('features') }}">Features</a><a href="{{ url_for('how_it_works') }}">How it works</a><a href="{{ url_for('home') }}#try">Free quick check</a></div>
@@ -43,7 +43,7 @@
   <div><h4>Legal</h4><a href="{{ url_for('privacy') }}">Privacy</a><a href="{{ url_for('terms') }}">Terms</a></div>
  </div>
  <p class="ft-note">GigGuard gives practical guidance. It cannot guarantee that a job is safe, so always verify clients yourself. &middot; BSCS Web Technologies project.</p>
-</footer>
+</footer>{% endblock %}
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>
