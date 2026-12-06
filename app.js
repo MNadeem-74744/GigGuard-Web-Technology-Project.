@@ -5,10 +5,12 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;',
 function show(res,o){o=o||$('#out');let h='';
  if(res.risk!=null){const [t,c]=lvl(res.risk);h+=`<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><div style="flex:1;min-width:150px">${meter(res.risk,'Offer risk',c)}</div>${res.ready!=null?`<div style="flex:1;min-width:150px">${meter(res.ready,'Deal readiness',res.ready>=70?'ok':res.ready>=40?'warn':'bad')}</div>`:''}</div><span class="stamp ${c}">${t}</span>`}
  if(res.big)h+=`<div style="margin:30px 0 8px"><b class="${res.big[1]}" style="font:800 3rem 'Bricolage Grotesque'">${res.big[0]}</b><div class="muted">${res.bigl}</div></div>`;
+  if(res.intelligence){const I=res.intelligence;h+=`<div style="text-align:left;margin-top:20px"><h3>Offer intelligence</h3><p style="margin:0 0 8px">${esc(I.summary)}</p>${(I.patterns||[]).map(p=>`<span class="chip" title="${esc(p.why)}">${esc(p.name)}</span>`).join('')}</div>`}
  h+=`<div style="text-align:left;margin-top:22px">`+(res.flags.length?res.flags.map(f=>`<div class="flag"><i class="${f[2]||'warn'}">${f[3]||'Flag'}</i><div>${esc(f[0])}<small>${esc(f[1])}</small></div></div>`).join(''):'<p class="ok">No warning signs found by the current rules.</p>')+`</div>`;
+ if(res.intelligence&&res.intelligence.details&&res.intelligence.details.length)h+=`<div style="text-align:left;margin-top:14px"><h3>What we found in the text</h3>${res.intelligence.details.map(d=>`<div class="flag wide"><i class="muted">${esc(d[0])}</i><div>${esc(d[1])}</div></div>`).join('')}</div>`;
  if(res.positives&&res.positives.length)h+=`<div style="text-align:left;margin-top:14px"><h3>What looks reassuring</h3>${res.positives.map(t=>`<div class="flag"><i class="ok">Good</i><div>${esc(t)}</div></div>`).join('')}</div>`;
  if(res.unknowns&&res.unknowns.length)h+=`<div style="text-align:left;margin-top:14px"><h3>What we could not check</h3>${res.unknowns.map(t=>`<div class="flag"><i class="muted">Unknown</i><div>${esc(t)}</div></div>`).join('')}</div>`;
- if(res.signup)h+=`<p style="margin-top:20px"><a class="h-btn" href="${$('#qc').dataset.login}">Create a free account to save this report</a></p>`;
+ if(res.signup&&$('#qc'))h+=`<p style="margin-top:20px"><a class="h-btn" href="${$('#qc').dataset.login}#register">Create a free account to save this report</a></p>`;
  const items=res.items||(res.list||[]).map(t=>({text:t}));
  if(items.length)h+=`<div style="text-align:left;margin-top:14px"><h3>Your safe-deal checklist</h3>${items.map(x=>`<label class="chk"><input type="checkbox"${x.id?` data-id="${x.id}"`:''}><span>${esc(x.text)}</span></label>`).join('')}</div>`;
  if(res.report_url)h+=`<p style="margin-top:18px"><a class="btn o" href="${res.report_url}">Open full report</a></p>`;
@@ -34,19 +36,37 @@ $('#run').onclick=async()=>{
  }catch(e){alert('Could not reach the server. Please sign in again and retry.')}
 };
 }
-/* ---- Login page ---- */
-if($('#sw')){
-let reg=false;$('#sw').onclick=e=>{e.preventDefault();reg=!reg;$('#nm').hidden=!reg;$('#n').required=reg;$('#lf').action=reg?e.target.dataset.register:e.target.dataset.login;$('#p').autocomplete=reg?'new-password':'current-password';$('#lt').textContent=$('#lb').textContent=reg?'Create account':'Sign in';e.target.textContent=reg?'Have an account? Sign in':'New here? Create an account'};
+/* ---- Sign in / create account page ---- */
+if($('#lf')){
+ const f=$('#lf'),tabs=$$('.lg-tab');
+ function mode(reg){
+  tabs.forEach(t=>{const on=(t.dataset.mode==='register')===reg;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});
+  $('#nm').hidden=!reg;$('#n').required=reg;$('#rm-row').hidden=reg;
+  $('#lt').textContent=reg?'Create your account':'Welcome back';
+  $('#ls').textContent=reg?'Free, and it takes a minute.':'Sign in to check your deals.';
+  $('#lb').textContent=reg?'Create account':'Sign in';
+  f.action=reg?f.dataset.register:f.dataset.login;
+  $('#p').autocomplete=reg?'new-password':'current-password';
+ }
+ tabs.forEach(t=>t.addEventListener('click',()=>mode(t.dataset.mode==='register')));
+ $('#eye').addEventListener('click',()=>{const p=$('#p'),show=p.type==='password';p.type=show?'text':'password';$('#eye').classList.toggle('on',show);$('#eye').setAttribute('aria-label',show?'Hide password':'Show password')});
+ if(location.hash==='#register')mode(true);
+ addEventListener('hashchange',()=>mode(location.hash==='#register'));
 }
 /* ---- Home page ---- */
 if($('#demo')){
 $('#demo').innerHTML=meter(72,'Offer risk','bad')+'<span class="stamp bad">High risk</span><div style="text-align:left;margin-top:18px"><div class="flag"><i class="bad">Risk</i><div>Asks you to pay first<small>Real clients do not charge freelancers to start work.</small></div></div><div class="flag"><i class="warn">Gap</i><div>No deadline stated<small>Agree on this in writing before starting.</small></div></div></div>';
 }
 /* ---- Dashboard page (Chart.js) ---- */
-function charts(){const D=window.DASH;if(!D||!window.Chart)return;
- new Chart($('#c1x'),{type:'line',data:{labels:D.labels,datasets:[{label:'Offer risk',data:D.scores,borderColor:'#2457E6',tension:.3}]},options:{scales:{y:{min:0,max:100}}}});
- new Chart($('#c2x'),{type:'doughnut',data:{labels:['Low','Medium','High'],datasets:[{data:D.levels,backgroundColor:['#1B8A5A','#C98200','#C4352B']}]}})}
-if($('#c1x'))charts();
+function charts(){const D=window.DASH;if(!D||!window.Chart||!$('#c-risk'))return;
+ Chart.defaults.font.family="'Source Sans 3',system-ui,sans-serif";Chart.defaults.color='#6B7A90';
+ new Chart($('#c-risk'),{type:'line',data:{labels:D.labels,datasets:[
+  {label:'Offer risk',data:D.scores,borderColor:'#2457E6',backgroundColor:'rgba(36,87,230,.10)',fill:true,tension:.35,pointRadius:3,borderWidth:2.5},
+  {label:'Deal readiness',data:D.ready,borderColor:'#1B8A5A',tension:.35,pointRadius:3,borderWidth:2.5}]},
+  options:{maintainAspectRatio:false,scales:{y:{min:0,max:100,grid:{color:'rgba(120,135,160,.18)'}},x:{grid:{display:false}}},plugins:{legend:{display:false}}}});
+ new Chart($('#c-levels'),{type:'doughnut',data:{labels:['Low','Medium','High'],datasets:[{data:D.levels,backgroundColor:['#1B8A5A','#E0A21A','#D9473B'],borderWidth:0}]},
+  options:{rotation:-90,circumference:180,cutout:'72%',maintainAspectRatio:false,plugins:{legend:{display:false}}}});}
+if($('#c-risk'))charts();
 
 /* ---- Checklist ticks (analyze results and report page): saved in MySQL ---- */
 document.addEventListener('change',async e=>{
@@ -84,3 +104,21 @@ if($('#qc')){
  btn.addEventListener('click',e=>{e.stopPropagation();const o=dd.classList.toggle('open');btn.setAttribute('aria-expanded',o)});
  document.addEventListener('click',e=>{if(!dd.contains(e.target)){dd.classList.remove('open');btn.setAttribute('aria-expanded','false')}});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')dd.classList.remove('open')})})();
+
+/* ---- App shell: mobile sidebar and the quick check panel ---- */
+(function(){
+ const sb=$('#sb');if(!sb)return;const bd=$('#sb-backdrop');
+ const open=o=>{sb.classList.toggle('open',o);bd.classList.toggle('on',o)};
+ $('#sb-open').addEventListener('click',()=>open(true));bd.addEventListener('click',()=>open(false));
+ sb.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>open(false)));
+ const qp=$('#qpanel'),qOpen=o=>{qp.classList.toggle('open',o);if(o)setTimeout(()=>$('#qp-text').focus(),250)};
+ $('#fab').addEventListener('click',()=>qOpen(!qp.classList.contains('open')));$('#fab-top').addEventListener('click',()=>qOpen(true));$('#qp-close').addEventListener('click',()=>qOpen(false));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){qOpen(false);open(false)}});
+ $('#qp-run').addEventListener('click',async()=>{
+  const btn=$('#qp-run'),out=$('#qp-out');btn.disabled=true;btn.textContent='Checking...';
+  try{const r=await fetch('/api/quick-check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({offer_text:$('#qp-text').value})});
+   const d=await r.json();
+   if(!r.ok){out.innerHTML='<p class="bad" style="margin-top:14px">'+esc(d.error||'Could not check this offer.')+'</p>'}else{d.signup=false;show(d,out)}
+  }catch(e){out.innerHTML='<p class="bad" style="margin-top:14px">Could not reach the server.</p>'}
+  btn.disabled=false;btn.textContent='Check this offer';});
+})();
