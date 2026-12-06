@@ -51,6 +51,8 @@ def analyze_offer(rules, offer_text, payment_terms):
                  if re.search(pattern, text, re.IGNORECASE)]
     if not any(i["kind"] == "risk" for i in indicators):
         positives.insert(0, "No known scam phrases were found in the text")
+    if risk >= 60:      # it would be odd to call a high-risk offer reassuring
+        positives = []
     unknowns = ["Whether the client is who they say they are (use the Client check tab)",
                 "Whether the client will really pay. No tool can confirm that, so keep proof and use milestones"]
     return {
@@ -61,7 +63,72 @@ def analyze_offer(rules, offer_text, payment_terms):
         "checklist": checklist,
         "positives": positives,
         "unknowns": unknowns,
+        "intelligence": offer_intelligence(text),
     }
+
+
+# =====================================================================
+# Offer intelligence: reads the text like a person would and reports
+#  - which known scam patterns it matches (and why they matter)
+#  - the useful details it can find (amounts, payment methods, contact channels, deadline, links, emails)
+#  - a one-sentence summary
+# It is rule-based (regular expressions), so the result is always explainable and repeatable.
+# =====================================================================
+PATTERN_TYPES = [
+    ("Advance-fee scam", r"registration fee|security deposit|activation fee|processing fee|training (kit|fee)|pay.{0,20}(upfront|in advance)|advance fee",
+     "You are asked to pay before you earn anything."),
+    ("Fake cheque or overpayment scam", r"cheque|check deposit|overpay|send back the (difference|extra|balance)|refund the (difference|extra|balance)",
+     "A payment is sent that later turns out to be fake, and you are asked to return part of it."),
+    ("Off-platform move", r"telegram|whatsapp|outside (the )?platform|off[- ]platform",
+     "The chat is moved away from the platform, so you lose its protection and the written record."),
+    ("Unpaid work trap", r"unpaid (trial|test|sample)|free (sample|test)|test project|pay after approval",
+     "Real work is requested for free, or payment depends on the client's approval."),
+    ("Identity or account harvesting", r"passport|cnic|national id|id card|\botp\b|one[- ]time (code|password)|card pin|your password|card number|cvv",
+     "Sensitive personal or account details are requested, which a real client does not need to hire you."),
+    ("Too-good-to-be-true pay", r"guaranteed|easy money|no experience|\$\s?\d{3,}\s*(per|/|a)\s*(day|hour)",
+     "The pay is far above what the work normally earns, which is used as bait."),
+]
+PAYMENT_WORDS = ["paypal", "bank transfer", "wise", "payoneer", "easypaisa", "jazzcash", "western union",
+                 "gift card", "crypto", "bitcoin", "cheque", "cash"]
+CHANNEL_WORDS = ["telegram", "whatsapp", "skype", "discord", "signal", "email"]
+FREE_MAIL = re.compile(r"gmail|yahoo|hotmail|outlook|proton", re.IGNORECASE)
+SHORT_LINK = re.compile(r"bit\.ly|tinyurl|cutt\.ly|rb\.gy|goo\.gl|t\.co/", re.IGNORECASE)
+
+
+def offer_intelligence(text):
+    found = [{"name": name, "why": why} for name, pattern, why in PATTERN_TYPES
+             if re.search(pattern, text, re.IGNORECASE)]
+    details = []
+    amounts = list(dict.fromkeys(a.strip() for a in re.findall(
+        r"(?:\$|usd\s?|pkr\s?|rs\.?\s?)\s?\d[\d,]*(?:\.\d+)?", text, re.IGNORECASE)))[:4]
+    if amounts:
+        details.append(["Amounts mentioned", ", ".join(amounts)])
+    methods = [w for w in PAYMENT_WORDS if re.search(r"\b" + re.escape(w) + r"\b", text, re.IGNORECASE)]
+    if methods:
+        details.append(["Payment methods", ", ".join(methods)])
+    channels = [w for w in CHANNEL_WORDS if re.search(r"\b" + re.escape(w) + r"\b", text, re.IGNORECASE)]
+    if channels:
+        details.append(["Contact channels", ", ".join(channels)])
+    deadline = re.search(r"(?:within|in|by)\s+\d+\s+(?:hours?|days?|weeks?)|deadline[^.\n]{0,40}", text, re.IGNORECASE)
+    if deadline:
+        details.append(["Deadline", deadline.group(0).strip()])
+    if re.search(r"urgent|immediately|today only|limited slots|asap|right now", text, re.IGNORECASE):
+        details.append(["Pressure words", "The text tries to make you hurry"])
+    links = re.findall(r"https?://\S+|www\.\S+|(?:bit\.ly|tinyurl\.com|cutt\.ly|rb\.gy|goo\.gl|t\.co)/\S+", text, re.IGNORECASE)
+    if links:
+        details.append(["Links", f"{len(links)} found" + (", including a shortened link that hides where it goes" if SHORT_LINK.search(text) else "")])
+    emails = [d.rstrip(".") for d in re.findall(r"[\w.+-]+@([\w-]+\.[\w.-]+)", text)]
+    if emails:
+        details.append(["Email domains", ", ".join(dict.fromkeys(emails)) + (" (a free personal address)" if any(FREE_MAIL.search(d) for d in emails) else "")])
+
+    if found:
+        names = ", ".join(p["name"] for p in found)
+        summary = f"This text matches {len(found)} known scam pattern{'s' if len(found) > 1 else ''}: {names}."
+        if len(found) > 1:
+            summary += " Several patterns together make it more serious."
+    else:
+        summary = "No known scam pattern was found in this text. Keep checking the client yourself."
+    return {"summary": summary, "patterns": found, "details": details}
 
 
 # =====================================================================

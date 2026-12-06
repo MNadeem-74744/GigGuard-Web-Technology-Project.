@@ -2,6 +2,7 @@ import os
 import re
 import time
 import uuid
+from datetime import timedelta
 from functools import wraps
 
 import pymysql
@@ -12,10 +13,11 @@ from werkzeug.utils import secure_filename
 
 import config
 from blog_posts import POSTS, get_post
-from engine import TOOL_RUNNERS, analyze_offer, risk_level
+from engine import TOOL_RUNNERS, analyze_offer, offer_intelligence, risk_level
 
 app = Flask(__name__)
 app.secret_key = "change-this-secret-key"  # change to any long random text
+app.permanent_session_lifetime = timedelta(days=30)   # how long "Remember me" keeps you signed in
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # uploads up to 10 MB
 
 # ---- Evidence vault settings ----
@@ -58,11 +60,12 @@ def admin_required(view):
     return wrapped
 
 
-def start_session(user):
+def start_session(user, remember=False):
     session.clear()
     session["user_id"] = user["user_id"]
     session["full_name"] = user["full_name"]
     session["role"] = user["role"]
+    session.permanent = remember      # True = the browser keeps the login for 30 days
 
 
 @app.route("/")
@@ -78,7 +81,7 @@ def register():
 
     if not full_name or "@" not in email or len(password) < 8:
         flash("Enter your name, a valid email and a password of 8+ characters.", "error")
-        return redirect(url_for("login"))
+        return redirect(url_for("login") + "#register")
 
     try:
         db = get_db()
@@ -86,7 +89,7 @@ def register():
             cur.execute("SELECT user_id FROM users WHERE email = %s", (email,))
             if cur.fetchone():
                 flash("This email is already registered. Please sign in.", "error")
-                return redirect(url_for("login"))
+                return redirect(url_for("login") + "#register")
             cur.execute(
                 "INSERT INTO users (full_name, email, password_hash) VALUES (%s, %s, %s)",
                 (full_name, email, generate_password_hash(password)),
@@ -97,7 +100,7 @@ def register():
         db.close()
     except pymysql.MySQLError as err:
         flash(f"Database error: {err}", "error")
-        return redirect(url_for("login"))
+        return redirect(url_for("login") + "#register")
 
     start_session(user)
     flash("Account created. Welcome to GigGuard!", "success")
@@ -125,7 +128,7 @@ def login():
         flash("Wrong email or password.", "error")
         return redirect(url_for("login"))
 
-    start_session(user)
+    start_session(user, remember=bool(request.form.get("remember")))
     return redirect(url_for("dashboard"))
 
 
@@ -189,7 +192,7 @@ def analyze_offer_api():
               "Risk" if i["kind"] == "risk" else "Gap"] for i in result["indicators"]]
     return jsonify(risk=result["risk"], ready=result["ready"], flags=flags, items=items,
                    positives=result["positives"], unknowns=result["unknowns"],
-                   report_url=url_for("report_detail", assessment_id=assessment_id))
+                   intelligence=result["intelligence"], report_url=url_for("report_detail", assessment_id=assessment_id))
 
 
 # Free quick check for visitors without an account (nothing is saved)
@@ -235,7 +238,7 @@ def quick_check():
     flags = [[i["label"], i["explanation"], "bad" if i["kind"] == "risk" else "warn",
               "Risk" if i["kind"] == "risk" else "Gap"] for i in result["indicators"]]
     return jsonify(risk=result["risk"], flags=flags, positives=result["positives"],
-                   unknowns=result["unknowns"], signup=True)
+                   unknowns=result["unknowns"], intelligence=result["intelligence"], signup=True)
 
 
 @app.route("/api/analyze/<tool>", methods=["POST"])
@@ -270,6 +273,8 @@ def analyze_tool_api(tool):
 @app.route("/dashboard")
 @login_required
 def dashboard():
+    uid = session["user_id"]
+    reports, evidence, recent_files, latest_flags = [], 0, [], []
     try:
         db = get_db()
         with db.cursor() as cur:
@@ -279,38 +284,43 @@ def dashboard():
                         "AND ci.is_done = 1) AS done_items, "
                         "(SELECT COUNT(*) FROM checklist_items ci WHERE ci.assessment_id = ra.assessment_id) AS total_items "
                         "FROM risk_assessments ra JOIN job_offers jo ON jo.offer_id = ra.offer_id "
-                        "WHERE jo.user_id = %s ORDER BY ra.created_at DESC LIMIT 50", (session["user_id"],))
+                        "WHERE jo.user_id = %s ORDER BY ra.created_at DESC LIMIT 50", (uid,))
             reports = cur.fetchall()
-            cur.execute("SELECT COUNT(*) AS n FROM evidence_records WHERE user_id = %s", (session["user_id"],))
+            cur.execute("SELECT COUNT(*) AS n FROM evidence_records WHERE user_id = %s", (uid,))
             evidence = cur.fetchone()["n"]
+            cur.execute("SELECT file_name, file_type FROM evidence_records WHERE user_id = %s "
+                        "ORDER BY uploaded_at DESC LIMIT 3", (uid,))
+            recent_files = cur.fetchall()
+            if reports:
+                cur.execute("SELECT label, rule_id FROM risk_indicators WHERE assessment_id = %s "
+                            "ORDER BY indicator_id LIMIT 3", (reports[0]["assessment_id"],))
+                latest_flags = cur.fetchall()
         db.close()
     except pymysql.MySQLError as err:
         flash(f"Database error: {err}", "error")
         reports, evidence = [], 0
 
     total = len(reports)
+    levels = [sum(1 for r in reports if r["risk_level"] == lv) for lv in ("Low", "Medium", "High")]
+    items = sum(r["total_items"] for r in reports)
+    done = sum(r["done_items"] for r in reports)
+    oldest_first = list(reversed(reports))
     stats = {
         "total": total,
         "avg": round(sum(r["risk_score"] for r in reports) / total) if total else 0,
-        "high": sum(1 for r in reports if r["risk_level"] == "High"),
+        "high": levels[2],
         "evidence": evidence,
     }
-    oldest_first = list(reversed(reports))
     chart = {
         "labels": [r["created_at"].strftime("%d %b") for r in oldest_first],
         "scores": [r["risk_score"] for r in oldest_first],
-        "levels": [sum(1 for r in reports if r["risk_level"] == lv) for lv in ("Low", "Medium", "High")],
+        "ready": [r["readiness_score"] for r in oldest_first],
+        "levels": levels,
     }
-    return render_template("dashboard.html", reports=reports, stats=stats, chart=chart)
-
-
-# ---------------- Saved reports: detail page and checklist ----------------
-def owns_assessment(cur, assessment_id):
-    """True if the logged-in user owns this saved report."""
-    cur.execute("SELECT ra.assessment_id FROM risk_assessments ra "
-                "JOIN job_offers jo ON jo.offer_id = ra.offer_id "
-                "WHERE ra.assessment_id = %s AND jo.user_id = %s", (assessment_id, session["user_id"]))
-    return cur.fetchone() is not None
+    checklist = {"done": done, "total": items, "pct": round(done / items * 100) if items else 0}
+    return render_template("dashboard.html", reports=reports, stats=stats, chart=chart, checklist=checklist,
+                           latest=reports[0] if reports else None, latest_flags=latest_flags,
+                           recent_files=recent_files, low_pct=round(levels[0] / total * 100) if total else 0)
 
 
 @app.route("/reports/<int:assessment_id>")
@@ -343,8 +353,12 @@ def report_detail(assessment_id):
         flash(f"Database error: {err}", "error")
         return redirect(url_for("dashboard"))
     done = sum(1 for i in items if i["is_done"])
+    # offer intelligence is recomputed from the saved text (not for contract or client checks)
+    intel = None
+    if not report["title"].startswith(("Contract check:", "Client check:")):
+        intel = offer_intelligence(f"{report['offer_text']} {report['payment_terms'] or ''}")
     return render_template("report.html", r=report, indicators=indicators, items=items,
-                           evidence=evidence, done=done)
+                           evidence=evidence, done=done, intel=intel)
 
 
 @app.route("/api/checklist/<int:item_id>", methods=["POST"])
