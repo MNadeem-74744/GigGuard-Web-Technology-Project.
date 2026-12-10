@@ -15,6 +15,7 @@ Home, Features, How it works, Why GigGuard, About, Blog (6 articles), FAQ, Conta
 - Free quick check on the home page (no account needed, nothing is saved)
 - Register, login and logout (passwords are stored as hashes, never as plain text)
 - Offer and payment analysis with two scores: **Offer risk** and **Deal readiness**
+- Offer intelligence: finds the known scam pattern type, pulls out amounts, payment methods, contact channels, links and emails, and writes a one-line summary. It is rule-based, so every result can be explained
 - Explainable results: each warning sign comes with a reason, plus what looks reassuring, what could not be checked, and a safe-deal checklist
 - Risk rules stored in MySQL and managed by an admin (add, edit, turn on/off, delete)
 - Users can report suspicious patterns; the admin approves or rejects them and can turn an approved report into a new risk rule
@@ -63,9 +64,10 @@ GigGuard/
 ├── database/
 │   ├── schema.sql        MySQL tables and starter risk rules
 │   └── add_contact_messages.sql   Extra table for the contact form (already inside schema.sql)
-├── templates/            HTML pages (public pages extend _marketing.html, the app pages extend base.html)
+├── templates/            HTML pages (public pages extend _marketing.html, signed-in pages extend _app.html)
 └── static/
-    ├── css/              style.css (app), home.css (landing), marketing.css (public pages)
+    ├── css/              style.css (shared), home.css (landing), marketing.css (public pages),
+    │                     login.css (sign in), app.css (sidebar and dashboard)
     └── js/app.js         Results panel, checklist ticks, quick check, menus
 ```
 
