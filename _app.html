@@ -23,7 +23,7 @@
 {% set ep = request.endpoint %}
 <div class="app-shell">
  <aside class="sb" id="sb" aria-label="Sidebar">
-  <a class="sb-brand" href="{{ url_for('dashboard') }}"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 8 5 13 12 15 7-2 12-7 12-15V7z" fill="#2457E6"/><path d="m10 16 4 4 8-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>GigGuard</a>
+  <a class="sb-brand" href="{{ url_for('dashboard') }}"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 8 5 13 12 15 7-2 12-7 12-15V7z" fill="#38BDF8"/><path d="m10 16 4 4 8-9" stroke="#04141F" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>GigGuard</a>
   <div class="sb-user"><span class="av">{{ session['full_name'][:1]|upper }}</span><div><b>{{ session['full_name'] }}</b><small>{{ 'Admin' if session.get('role') == 'admin' else 'Freelancer' }}</small></div></div>
   <h6>General</h6>
   <a class="item{% if ep in ('dashboard','report_detail') %} on{% endif %}" href="{{ url_for('dashboard') }}">{{ ico('dash') }}Dashboard</a>
