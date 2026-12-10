@@ -4,7 +4,7 @@ function meter(v,label,cls,invert){const off=251*(1-v/100);return `<svg viewBox=
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function show(res,o){o=o||$('#out');let h='';
  if(res.risk!=null){const [t,c]=lvl(res.risk);h+=`<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap"><div style="flex:1;min-width:150px">${meter(res.risk,'Offer risk',c)}</div>${res.ready!=null?`<div style="flex:1;min-width:150px">${meter(res.ready,'Deal readiness',res.ready>=70?'ok':res.ready>=40?'warn':'bad')}</div>`:''}</div><span class="stamp ${c}">${t}</span>`}
- if(res.big)h+=`<div style="margin:30px 0 8px"><b class="${res.big[1]}" style="font:800 3rem 'Bricolage Grotesque'">${res.big[0]}</b><div class="muted">${res.bigl}</div></div>`;
+ if(res.big)h+=`<div style="margin:30px 0 8px"><b class="${res.big[1]}" style="font:800 3rem 'Inter'">${res.big[0]}</b><div class="muted">${res.bigl}</div></div>`;
   if(res.intelligence){const I=res.intelligence;h+=`<div style="text-align:left;margin-top:20px"><h3>Offer intelligence</h3><p style="margin:0 0 8px">${esc(I.summary)}</p>${(I.patterns||[]).map(p=>`<span class="chip" title="${esc(p.why)}">${esc(p.name)}</span>`).join('')}</div>`}
  h+=`<div style="text-align:left;margin-top:22px">`+(res.flags.length?res.flags.map(f=>`<div class="flag"><i class="${f[2]||'warn'}">${f[3]||'Flag'}</i><div>${esc(f[0])}<small>${esc(f[1])}</small></div></div>`).join(''):'<p class="ok">No warning signs found by the current rules.</p>')+`</div>`;
  if(res.intelligence&&res.intelligence.details&&res.intelligence.details.length)h+=`<div style="text-align:left;margin-top:14px"><h3>What we found in the text</h3>${res.intelligence.details.map(d=>`<div class="flag wide"><i class="muted">${esc(d[0])}</i><div>${esc(d[1])}</div></div>`).join('')}</div>`;
@@ -59,12 +59,12 @@ $('#demo').innerHTML=meter(72,'Offer risk','bad')+'<span class="stamp bad">High 
 }
 /* ---- Dashboard page (Chart.js) ---- */
 function charts(){const D=window.DASH;if(!D||!window.Chart||!$('#c-risk'))return;
- Chart.defaults.font.family="'Source Sans 3',system-ui,sans-serif";Chart.defaults.color='#6B7A90';
+ Chart.defaults.font.family="'Inter',system-ui,sans-serif";Chart.defaults.color='#6B7A90';
  new Chart($('#c-risk'),{type:'line',data:{labels:D.labels,datasets:[
-  {label:'Offer risk',data:D.scores,borderColor:'#2457E6',backgroundColor:'rgba(36,87,230,.10)',fill:true,tension:.35,pointRadius:3,borderWidth:2.5},
-  {label:'Deal readiness',data:D.ready,borderColor:'#1B8A5A',tension:.35,pointRadius:3,borderWidth:2.5}]},
+  {label:'Offer risk',data:D.scores,borderColor:'#38BDF8',backgroundColor:'rgba(36,87,230,.10)',fill:true,tension:.35,pointRadius:3,borderWidth:2.5},
+  {label:'Deal readiness',data:D.ready,borderColor:'#34D399',tension:.35,pointRadius:3,borderWidth:2.5}]},
   options:{maintainAspectRatio:false,scales:{y:{min:0,max:100,grid:{color:'rgba(120,135,160,.18)'}},x:{grid:{display:false}}},plugins:{legend:{display:false}}}});
- new Chart($('#c-levels'),{type:'doughnut',data:{labels:['Low','Medium','High'],datasets:[{data:D.levels,backgroundColor:['#1B8A5A','#E0A21A','#D9473B'],borderWidth:0}]},
+ new Chart($('#c-levels'),{type:'doughnut',data:{labels:['Low','Medium','High'],datasets:[{data:D.levels,backgroundColor:['#34D399','#FBBF24','#F87171'],borderWidth:0}]},
   options:{rotation:-90,circumference:180,cutout:'72%',maintainAspectRatio:false,plugins:{legend:{display:false}}}});}
 if($('#c-risk'))charts();
 
